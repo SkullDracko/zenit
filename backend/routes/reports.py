@@ -31,11 +31,14 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
 _pipeline = None
+_pipeline_failed = False
 _retrain_counter = 0
 RETRAIN_THRESHOLD = 10
 
 def _get_pipeline():
-    global _pipeline
+    global _pipeline, _pipeline_failed
+    if _pipeline_failed:
+        return None
     if _pipeline is None:
         try:
             from backend.pipeline import ZenitPipeline
@@ -43,6 +46,7 @@ def _get_pipeline():
             logger.info("ML pipeline initialized")
         except Exception as e:
             logger.warning(f"ML pipeline unavailable: {e}")
+            _pipeline_failed = True
     return _pipeline
 
 
@@ -274,16 +278,16 @@ async def update_status(report_id: str, status_input: StatusInput):
 @router.post("/classify")
 async def classify_image(image: UploadFile = File(...)):
     """Classify an image and return predicted category."""
-    import tempfile
-    import numpy as np
-    from PIL import Image as PILImage
-    from backend.preprocessing.image_processing import ImageProcessor
-
-    pipeline = _get_pipeline()
-    if pipeline is None or pipeline.classifier.model is None:
-        return {"category": None, "confidence": 0.0, "error": "Model not loaded"}
-
     try:
+        import tempfile
+        import numpy as np
+        from PIL import Image as PILImage
+        from backend.preprocessing.image_processing import ImageProcessor
+
+        pipeline = _get_pipeline()
+        if pipeline is None or pipeline.classifier.model is None:
+            return {"category": None, "confidence": 0.0, "error": "Model not available on this server"}
+
         with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tmp:
             shutil.copyfileobj(image.file, tmp)
             tmp_path = Path(tmp.name)
@@ -306,6 +310,7 @@ async def classify_image(image: UploadFile = File(...)):
             }
         return {"category": None, "confidence": 0.0}
     except Exception as e:
+        logger.warning(f"Classification error: {e}")
         return {"category": None, "confidence": 0.0, "error": str(e)}
 
 
