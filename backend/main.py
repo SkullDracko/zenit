@@ -55,7 +55,7 @@ async def reverse_geocode(lat: float, lon: float):
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(
-        "main:app",
+        "backend.main:app",
         host=SERVER_CONFIG["host"],
         port=SERVER_CONFIG["port"],
         reload=True,
