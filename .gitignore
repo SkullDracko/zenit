@@ -6,12 +6,7 @@ dist/
 build/
 *.egg
 .eggs/
-venv/
 .env
-
-# Jupyter
-notebooks/
-.ipynb_checkpoints/
 
 # IDE
 .vscode/
@@ -19,12 +14,13 @@ notebooks/
 *.swp
 *.swo
 
+# Virtual environments
+venv/
+.pytest_cache/
+
 # OS
 .DS_Store
 Thumbs.db
-
-# Mobile app
-mobile/
 
 # Logs
 *.log
